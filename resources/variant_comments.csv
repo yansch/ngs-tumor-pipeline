@@ -111,6 +111,10 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 10	89690821	T	A	PTEN	NM_001304717.5:c.747T>A	stop_gained	pathogen	2023-09-25	
 10	89690847	G	A	PTEN	NM_001304717.5:c.772+1G>A	splice_donor_variant	pathogen; Splice Site (Clinvar, Varsome)	2023-05-24	
 10	89690847	G	T	PTEN	NM_001304717.5:c.772+1G>T	splice_donor_variant	Varsome: pathogenic (01.07.2025, AA)	2025-07-01	
+10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	wahrscheinlich pathogen, Hotspot und SpliceSite (oncoKB)	2026-11-19	
+10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	Relevanz unklar (Franklin) 19.11.26	2026-11-19	
+10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	likely benign (Varsome)	2026-11-19	
+10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	in Summe Relevanz unklar	2026-11-19	
 10	89692780	TC	T	PTEN	NM_001304717.5:c.785del	frameshift_variant	pathogen (Franklin - oncogenic), wahrscheinlich pathogen (Varsome, Franklin - ACMG)	2026-03-16	
 10	89692793	C	T	PTEN	NM_001304717.5:c.796C>T	missense_variant	pathogen	2023-08-09	
 10	89692797	A	AC	PTEN	NM_001304717.5:c.803dup	frameshift_variant	wahrscheinlich pathogen (Varsome)	2023-11-30	
@@ -451,9 +455,11 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 17	7578461	C	G	TP53	NM_000546.5:c.469G>C	missense_variant	pathogen (TP53 Database TA Class non functional)	2025-08-28	
 17	7578463	C	G	TP53	NM_000546.5:c.467G>C	missense_variant	pathogen (varsome)	2023-09-25	
 17	7578467	T	G	TP53	NM_000546.5:c.463A>C	missense_variant	pathogen (TP53-Database TAClass non-functional)	2023-04-28	
+17	7578468	GC	G	TP53	NM_000546.5:c.461del	frameshift_variant	sofern diese Variante zusammen mit c.460G>T auftritt und sonst in direkter Nachbarschaft keine weitere Alteration vorliegt, so ist diese Variante wie folgt zu beschreiben: genomisch chr17:7578469 CC>A, c.460_461delinsT, p.G154SfsTer16. wahrscheinlich pathogen (Varsome, Franklin)	2026-11-19	
 17	7578469	C	A	TP53	NM_000546.5:c.461G>T	missense_variant	pathogen (TP53 Database TAClass - non-functional)	2023-04-28	
 17	7578469	C	A	TP53	NM_000546.5:c.461G>T	missense_variant	pathogen (varsome) 	2024-06-14	
 17	7578470	C	T	TP53	NM_000546.5:c.460G>A	missense_variant	wahrscheinlich pathogen (Varsome)	2025-02-10	
+17	7578470	C	A	TP53	NM_000546.5:c.460G>T	missense_variant	sofern diese Variante zusammen mit c.461del auftritt und sonst in direkter Nachbarschaft keine weitere Alteration vorliegt, so ist diese Variante wie folgt zu beschreiben: genomisch chr17:7578469 CC>A, c.460_461delinsT, p.G154SfsTer16. wahrscheinlich pathogen (Varsome, Franklin)	2026-11-19	
 17	7578476	G	A	TP53	NM_000546.5:c.454C>T	missense_variant	pathogen (TP53 Database TA Class non-functional), wahrscheinlich pathogen (oncoKB)	2023-12-19	
 17	7578476	G	T	TP53	NM_000546.5:c.454C>A	missense_variant	TA Class non-functional - pathogen (TP53 Database)	2024-07-25	
 17	7578501	CACAGGGCAGG	C	TP53	NM_000546.5:c.419_428del	frameshift_variant	wahrscheinlich pathogen (Franklin, Varsome)	2026-03-06	
@@ -473,6 +479,8 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 17	7578534	C	G	TP53	NM_000546.5:c.396G>C	missense_variant	pathogen (TP53 Database TA Class non-functional)	2026-02-03	
 17	7578535	T	C	TP53	NM_000546.5:c.395A>G	missense_variant	pathogen (Clinvar)	2024-06-14	
 17	7578536	TGTTGAG	T	TP53	NM_000546.5:c.388_393del	inframe_deletion	pathogen (Varsome), wahrscheinlich pathogen (Franklin)	2026-08-07	
+17	7578538	T	C	TP53	NM_000546.5:c.392A>G	missense_variant	wahrscheinlich pathogen (TP53 Database partially functional, Franklin, OncoKB)	2026-11-19	
+17	7578538	T	C	TP53	NM_000546.5:c.392A>G	missense_variant	Relevanz unklar (Varsome) 19.11.26	2026-11-19	
 17	7578542	G	C	TP53	NM_000546.5:c.388C>G	missense_variant	pathogen (Franklin), wahrscheinlich pathogen (oncoKB) > pathogen	2026-02-12	
 17	7578546	AG	A	TP53	NM_000546.5:c.383del	frameshift_variant	pathogen	2023-04-28	
 17	7578550	G	A	TP53	NM_000546.5:c.380C>T	missense_variant	pathogen (varsome)	2024-05-29	
@@ -847,6 +855,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 5	149499042	G	A	PDGFRB	NM_002609.4:c.2786C>T	missense_variant	Relevanz unklar (Varsome, Franklin, oncoKB) 16.3.2026	2026-03-20	
 5	149499610	G	T	PDGFRB	NM_002609.4:c.2663C>A	missense_variant	Relevanz unklar (oncoKB, Franklin, Varsome) 9.2.2026	2026-02-12	
 5	149499658	G	A	PDGFRB	NM_002609.4:c.2615C>T	missense_variant	Relevanz unklar (Varsome, OncoKB) 24.5.2023	2023-05-24	
+5	149500477	C	G	PDGFRB	NM_002609.4:c.2560G>C	missense_variant	Relevanz unklar (Varsome) 16.11.26	2026-11-19	
 5	149500483	T	C	PDGFRB	NM_002609.4:c.2554A>G	missense_variant	Relevanz unklar (Varsome) 13.1.2025	2025-01-16	
 5	149500778	C	CCAATGGCATGGAGTTTCTGGCCTCCAAGAACGTACGTGTGGTGTTGGTGGGG	PDGFRB	NM_002609.4:c.2451_2452insCCCCACCAACACCACACGTACGTTCTTGGAGGCCAGAAACTCCATGCCATTG	frameshift_variant	wahrscheinlich pathogen (Varsome)	2025-11-18	
 5	149500841	C	A	PDGFRB	NM_002609.4:c.2389G>T	missense_variant	likely benign (Varsome)	2026-07-09	
@@ -1082,6 +1091,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 7	116411966	TAAGTGCCCG	T	MET	NM_001127500.3:c.3011_3019del	inframe_deletion	Relevanz unklar 23.1.2023	2023-04-28	
 7	116412010	G	A	MET	NM_001127500.3:c.3049G>A	missense_variant	Relevanz unklar (OncoKB)	2023-10-17	
 7	116412043	G	C	MET	NM_001127500.3:c.3082G>C	missense_variant,splice_region_variant	wahrscheinlich pathogen (oncoKB)	2026-08-07	
+7	116412043	G	A	MET	NM_001127500.3:c.3082G>A	missense_variant,splice_region_variant	wahrscheinlich pathogen (oncoKB), Relevanz unklar (Franklin, Varsome, 19.11.26)	2026-11-19	
 7	116414943	C	T	MET	NM_001127500.3:c.3091C>T	missense_variant	likely benign (Varsome Scores)	2023-12-19	
 7	140453132	T	A	BRAF	NM_001354609.2:c.1803A>T	missense_variant	pathogen	2024-01-03	
 7	140453133	TTCA	T	BRAF	NM_001354609.2:c.1799_1801del	inframe_deletion	pathogen	2024-01-03	
@@ -1189,6 +1199,8 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 9	22005996	G	A	CDKN2B	NM_004936.4:c.407C>T	missense_variant	likely benign (varsome)	2024-07-25	
 9	22006147	C	T	CDKN2B	NM_004936.4:c.256G>A	missense_variant	Benign (Varsome) CTH 15.4.2025	2025-04-15	
 9	22006147	C	T	CDKN2B	NM_004936.4:c.256G>A	missense_variant	pathogen (oncoKB)	2025-11-13	
+9	22006147	C	T	CDKN2B	NM_004936.4:c.256G>A	missense_variant	Relevanz unklar (Franklin) 19.11.26	2026-11-19	
+9	22006147	C	T	CDKN2B	NM_004936.4:c.256G>A	missense_variant	=> in Summe Relevanz unklar	2026-11-19	
 9	22008791	A	C	CDKN2B	NM_004936.4:c.156+6T>G	splice_region_variant,intron_variant	benign (Varsome)	2025-04-16	
 9	80409488	T	G	GNAQ	NM_002072.5:c.626A>C	missense_variant	pathogen (varsome)	2024-05-16	
 9	80409488	T	A	GNAQ	NM_002072.5:c.626A>T	missense_variant	Franklin genoox: Computed classification; ACMG cl. -> pathogenic; 29.05.2026 (AA)	2026-05-29	
