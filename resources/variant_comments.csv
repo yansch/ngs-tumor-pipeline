@@ -87,6 +87,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 10	89653782	A	G	PTEN	NM_001304717.5:c.599A>G	missense_variant,splice_region_variant	pathogen (Clinvar)	2024-02-01	
 10	89653785	T	A	PTEN	NM_001304717.5:c.602T>A	missense_variant	wahrscheinlich pathogen (Varsome)	2025-09-23	
 10	89653793	A	C	PTEN	NM_001304717.5:c.610A>C	missense_variant	wahrscheinlich pathogen (Franklin Genoox), Relevanz unklar (oncoKB)	2025-03-26	
+10	89653794	A	T	PTEN	NM_001304717.5:c.611A>T	missense_variant	wahrscheinlich pathogen (Franklin, Varsome)	2026-12-07	
 10	89653800	T	C	PTEN	NM_001304717.5:c.617T>C	missense_variant	wahrscheinlich pathogen (Varsome)	2024-01-25	
 10	89653808	G	T	PTEN	NM_001304717.5:c.625G>T	stop_gained	pathogen (Clinvar)	2024-01-25	
 10	89653814	C	T	PTEN	NM_001304717.5:c.631C>T	missense_variant	pathogen (Varsome)	2023-04-28	
@@ -111,6 +112,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 10	89690821	T	A	PTEN	NM_001304717.5:c.747T>A	stop_gained	pathogen	2023-09-25	
 10	89690847	G	A	PTEN	NM_001304717.5:c.772+1G>A	splice_donor_variant	pathogen; Splice Site (Clinvar, Varsome)	2023-05-24	
 10	89690847	G	T	PTEN	NM_001304717.5:c.772+1G>T	splice_donor_variant	Varsome: pathogenic (01.07.2025, AA)	2025-07-01	
+10	89690851	G	C	PTEN	NM_001304717.5:c.772+5G>C	splice_region_variant,intron_variant	wahrscheinlich pathogen (Franklin)	2026-12-07	
 10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	wahrscheinlich pathogen, Hotspot und SpliceSite (oncoKB)	2026-11-19	
 10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	Relevanz unklar (Franklin) 19.11.26	2026-11-19	
 10	89692767	C	T	PTEN	NM_001304717.5:c.773-3C>T	splice_region_variant,intron_variant	likely benign (Varsome)	2026-11-19	
@@ -454,6 +456,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 17	7578461	C	A	TP53	NM_000546.5:c.469G>T	missense_variant	pathogen (Varsome)	2023-05-03	
 17	7578461	C	G	TP53	NM_000546.5:c.469G>C	missense_variant	pathogen (TP53 Database TA Class non functional)	2025-08-28	
 17	7578463	C	G	TP53	NM_000546.5:c.467G>C	missense_variant	pathogen (varsome)	2023-09-25	
+17	7578466	G	A	TP53	NM_000546.5:c.464C>T	missense_variant	pathogen (TP53 Database TA Class non-functional)	2026-12-07	
 17	7578467	T	G	TP53	NM_000546.5:c.463A>C	missense_variant	pathogen (TP53-Database TAClass non-functional)	2023-04-28	
 17	7578468	GC	G	TP53	NM_000546.5:c.461del	frameshift_variant	sofern diese Variante zusammen mit c.460G>T auftritt und sonst in direkter Nachbarschaft keine weitere Alteration vorliegt, so ist diese Variante wie folgt zu beschreiben: genomisch chr17:7578469 CC>A, c.460_461delinsT, p.G154SfsTer16. wahrscheinlich pathogen (Varsome, Franklin)	2026-11-19	
 17	7578469	C	A	TP53	NM_000546.5:c.461G>T	missense_variant	pathogen (TP53 Database TAClass - non-functional)	2023-04-28	
@@ -518,6 +521,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 17	7579446	TAGG	T	TP53	NM_000546.5:c.238_240del	inframe_deletion	Relevanz unklar (Franklin Genoox, TP53 Database - unknown Variant, oncoKB) 31.3.2025	2025-04-03	
 17	7579470	CG	C	TP53	NM_000546.5:c.216del	frameshift_variant	pathogen (Clinvar)	2023-12-19	
 17	7579471	G	GC	TP53	NM_000546.5:c.215_216insG	frameshift_variant	pathogen (bei c.216dup! > resultiert ebenfalls in V73fs > von Clinvar als pathogen eingestuft), Relevanz unklar (TP53-Database) 14.8.2023	2023-08-14	
+17	7579471	G	GC	TP53	NM_000546.5:c.215_216insG	frameshift_variant	wahrscheinlich pathogen (Franklin)	2026-12-07	
 17	7579473	G	T	TP53	NM_000546.5:c.214C>A	missense_variant	Relevanz unklar (Franklin, 15.6.2026)	2026-06-29	
 17	7579480	AGCCTCTG	A	TP53	NM_000546.5:c.200_206del	frameshift_variant	wahrscheinlich pathogen (Franklin Genoox)	2025-01-06	
 17	7579494	TG	T	TP53	NM_000546.5:c.192del	frameshift_variant	wahrscheinlich pathogen (Varsome)	2024-04-03	
@@ -527,6 +531,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 17	7579518	C	CT	TP53	NM_000546.5:c.168dup	frameshift_variant	likely pathogenic (Varsome)	2023-07-03	
 17	7579527	ACCATTGTTCAATATCGT	A	TP53	NM_000546.5:c.143_159del	frameshift_variant	wahrscheinlich pathogen (varsome)	2024-08-22	
 17	7579535	TC	T	TP53	NM_000546.5:c.151del	frameshift_variant	wahrscheinlich pathogen (Varsome)	2023-04-28	
+17	7579537	AAT	A	TP53	NM_000546.5:c.148_149del	frameshift_variant	wahrscheinlich pathogen (Franklin)	2026-12-07	
 17	7579586	G	GT	TP53	NM_000546.5:c.100_101insA	frameshift_variant	Relevanz unklar (TP53 Database) 21.4.2026	2026-05-04	
 17	7579690	TTGTCCTTAC	T	TP53	NM_000546.5:c.96+1_96+9del	splice_donor_variant,intron_variant	wahrscheinlich pathogen (Franklin Genoox)	2025-03-11	
 17	7579699	C	A	TP53	NM_000546.5:c.96+1G>T	splice_donor_variant	pathogen (Clinvar)	2024-04-03	
@@ -626,6 +631,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 3	38182641	T	C	MYD88	NM_001172567.2:c.779T>C	missense_variant	für den Bericht das Transkript NM_002468.5 verwenden anstelle des kanonischen! 	2024-08-21	
 3	38182712	T	C	MYD88	NM_001172567.2:c.850T>C	missense_variant	Relevanz unklar (Varsome) 12.3.2025	2025-03-14	
 3	38182712	T	C	MYD88	NM_001172567.2:c.850T>C	missense_variant	+ oncoKB Relevanz unklar 14.3.2025	2025-03-14	
+3	38182749	G	A	MYD88	NM_001172567.2:c.887G>A	missense_variant	Relevanz unklar (oncoKB, Franklin, Varsome) 27.11.26	2026-12-07	
 3	41266098	A	T	CTNNB1	NM_001904.4:c.95A>T	missense_variant	wahrscheinlich pathogen (Franklin, oncoKB, Varsome)	2025-12-19	
 3	41266101	C	T	CTNNB1	NM_001904.4:c.98C>T	missense_variant	pathogen. wahrscheinlich aktivierend (oncoKB)	2023-05-15	
 3	41266101	C	G	CTNNB1	NM_001904.4:c.98C>G	missense_variant	wahrscheinlich pathogen (Franklin Genoox, Clinvar)	2025-03-10	
@@ -685,6 +691,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 3	178936083	A	G	PIK3CA	NM_006218.4:c.1625A>G	missense_variant	pathogen (Varsome)	2023-05-15	
 3	178936091	G	A	PIK3CA	NM_006218.4:c.1633G>A	missense_variant	pathogen (Varsome)	2023-04-28	
 3	178936092	A	C	PIK3CA	NM_006218.4:c.1634A>C	missense_variant	pathogen	2023-04-28	
+3	178936093	G	C	PIK3CA	NM_006218.4:c.1635G>C	missense_variant	pathogen(Varsome)	2026-11-23	
 3	178936094	C	G	PIK3CA	NM_006218.4:c.1636C>G	missense_variant	pathogen, gain-of-function (oncoKB)	2023-10-24	
 3	178936096	G	T	PIK3CA	NM_006218.4:c.1638G>T	missense_variant	wahrscheinlich pathogen (Varsome)	2026-07-27	
 3	178937371	G	A	PIK3CA	NM_006218.4:c.1759G>A	missense_variant	Relevanz unklar (Varsome)	2024-01-25	
@@ -729,6 +736,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 4	55131161	G	T	PDGFRA	NM_001347828.2:c.779G>T	missense_variant	Relevanz unklar (varsome+ OncoKB) 25.09.2023	2023-09-26	
 4	55131161	G	A	PDGFRA	NM_001347828.2:c.779G>A	missense_variant	Relevanz unklar (Varsome) 30.10.2023	2023-11-10	
 4	55131161	G	A	PDGFRA	NM_001347828.2:c.779G>A	missense_variant	wahrscheinlich pathogen (Franklin, oncoKB)	2025-11-13	
+4	55131174	C	A	PDGFRA	NM_001347828.2:c.792C>A	missense_variant	Relevanz unklar (oncoKB, Franklin) 27.11.26	2026-12-07	
 4	55131196	T	G	PDGFRA	NM_001347828.2:c.814T>G	missense_variant	Relevanz unklar (Varsome) 17.4.2024	2024-05-02	
 4	55133452	G	A	PDGFRA	NM_001347828.2:c.835-4G>A	splice_region_variant,intron_variant	likely benign (varsome)	2024-08-22	
 4	55133502	T	A	PDGFRA	NM_001347828.2:c.881T>A	missense_variant	Relevanz unklar (varsome, oncoKB) 24.4.2024	2024-05-02	
@@ -751,7 +759,10 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 4	55136830	TAAGGA	T	PDGFRA	NM_001347828.2:c.1229_1233del	frameshift_variant	wahrscheinlich pathogen (Varsome)	2024-07-04	
 4	55136836	A	ATTCCT	PDGFRA	NM_001347828.2:c.1233_1234insTTCCT	frameshift_variant	wahrscheinlich pathogen (Varsome)	2024-07-04	
 4	55138608	G	A	PDGFRA	NM_001347828.2:c.1360G>A	missense_variant	likely benign (Varsome)	2023-07-03	
+4	55138616	G	C	PDGFRA	NM_001347828.2:c.1368G>C	missense_variant	Relevanz unklar (Franklin) 23.11.26	2026-11-27	
 4	55138648	T	C	PDGFRA	NM_001347828.2:c.1400T>C	missense_variant	benign (Varsome)	2025-09-09	
+4	55138653	G	T	PDGFRA	NM_001347828.2:c.1405G>T	missense_variant	Relevanz unklar (Franklin) 23.11.26	2026-11-27	
+4	55138664	G	C	PDGFRA	NM_001347828.2:c.1416G>C	missense_variant	Relevanz unklar (Franklin) 23.11.26	2026-11-27	
 4	55139727	C	G	PDGFRA	NM_001347828.2:c.1463C>G	missense_variant	benign (Varsome), Relevanz unklar (oncoKB)	2024-09-02	
 4	55139739	A	G	PDGFRA	NM_001347828.2:c.1475A>G	missense_variant	likely benign (Varsome)	2025-11-13	
 4	55139742	A	G	PDGFRA	NM_001347828.2:c.1478A>G	missense_variant	likely benign (varsome)	2026-03-20	
@@ -761,6 +772,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 4	55140746	T	A	PDGFRA	NM_001347828.2:c.1682T>A	missense_variant	uncertain significance( varsome) likely oncogenic (onco KB) 06.06.2024	2024-06-06	
 4	55140775	G	C	PDGFRA	NM_001347828.2:c.1711G>C	missense_variant	Relevanz unklar (oncoKB)	2023-08-14	
 4	55140775	G	C	PDGFRA	NM_001347828.2:c.1711G>C	missense_variant	14.8.2023	2023-08-14	
+4	55141018	A	ATGAAATTCGCTGGAGGGTCAT	PDGFRA	NM_001347828.2:c.1744_1764dup	inframe_insertion	wahrscheinlich pathogen (Varsome)	2026-11-27	
 4	55141084	C	T	PDGFRA	NM_001347828.2:c.1805C>T	missense_variant	wahrscheinlich pathogen (oncoKB)	2026-07-09	
 4	55141105	C	G	PDGFRA	NM_001347828.2:c.1826C>G	stop_gained	Relevanz unklar 27.3.2023	2023-04-28	
 4	55143549	C	A	PDGFRA	NM_001347828.2:c.1862-6C>A	splice_region_variant,intron_variant	Relevanz unklar & Intronvariante - daher keine Befundung. Intronvarianten nur wenn eindeutig pathogen 23.1.2023	2023-04-28	
@@ -805,6 +817,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 4	55561718	ACCAT	A	KIT	NM_000222.2:c.120_123del	frameshift_variant	wahrscheinlich pathogen (Franklin, Varsome)	2026-03-27	
 4	55561732	C	A	KIT	NM_000222.2:c.122C>A	missense_variant	Relevanz unklar (Varsome / oncoKB)	2024-09-17	
 4	55561732	C	A	KIT	NM_000222.2:c.122C>A	missense_variant	9.9.2024 	2024-09-17	
+4	55561758	G	T	KIT	NM_000222.2:c.148G>T	missense_variant	likely benign (Varsome, Franklin)	2026-12-07	
 4	55561783	G	A	KIT	NM_000222.2:c.173G>A	missense_variant	Relevanz unklar (oncoKB, Franklin, Varsome) 17.2.2026	2026-02-19	
 4	55561856	G	T	KIT	NM_000222.2:c.246G>T	missense_variant	Relevanz unklar (Franklin, Varsome, oncoKB) 2.11.26	2026-11-16	
 4	55564641	C	T	KIT	NM_000222.2:c.529C>T	missense_variant	Relevanz unklar (oncoKB, Franklin, Varsome) 28.9.26	2026-10-15	
@@ -827,6 +840,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 4	55602916	G	A	KIT	NM_000222.2:c.2626G>A	missense_variant	Relevanz unklar (Franklin, oncoKB, Varsome) 18.12.2025	2025-12-18	
 4	55603382	A	G	KIT	NM_000222.2:c.2738A>G	missense_variant	likely benign (varsome)	2026-10-15	
 4	55604640	G	T	KIT	NM_000222.2:c.2848G>T	missense_variant	likely benign (Varsome)	2025-07-16	
+4	55604640	G	A	KIT	NM_000222.2:c.2848G>A	missense_variant	Relevanz unklar (Franklin) 27.11.26	2026-12-07	
 5	1295105	C	G	TERT	NM_198253.3:c.-1G>C	5_prime_UTR_variant	5_prime_UTR_variant (durch Sciobase Filter exkludiert). likely benign (Varsome), Relevanz unklar (oncoKB, Franklin)	2026-11-16	
 5	1295217	G	A	TERT		upstream_gene_variant	C217T, wahrscheinlich pathogen (oncoKB)	2026-03-27	
 5	1295228	G	A	TERT		upstream_gene_variant	Pathogen, C228T	2023-04-28	
@@ -846,6 +860,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 5	1295282	G	A	TERT		upstream_gene_variant	8.7.2024	2024-07-24	
 5	1295294	G	A	TERT		upstream_gene_variant	TERT 294_259 CC>TT Tandem-Mutation Relevanz unklar 25.09.2023	2023-09-26	
 5	1295295	G	A	TERT		upstream_gene_variant	TERT 294_259 CC>TT Tandem-Mutation Relevanz unklar 25.09.2023	2023-09-26	
+5	1295300	T	A	TERT		upstream_gene_variant	likely Benign (Varsome,Franklin)	2026-11-26	
 5	149495360	G	A	PDGFRB	NM_002609.4:c.3287C>T	missense_variant	Benign	2023-04-28	
 5	149497191	TG	T	PDGFRB	NM_002609.4:c.3126del	frameshift_variant	wahrscheinlich pathogen (Varsome)	2024-01-17	
 5	149497260	C	T	PDGFRB	NM_002609.4:c.3058G>A	missense_variant	likely benign (Clinvar)	2024-04-03	
@@ -937,6 +952,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 6	26032206	T	A	HIST1H3B	NM_003537.3:c.83A>T	missense_variant	pathogen (synonym zur in der Literatur üblichen H3K27M-Mutation siehe 3315/23 ZB2) 	2023-09-21	
 6	26032225	C	G	HIST1H3B	NM_003537.3:c.64G>C	missense_variant	likely benign (Varsome)	2025-11-13	
 6	26032271	C	A	HIST1H3B	NM_003537.3:c.18G>T	missense_variant	Relevanz unklar (Varsome) 10.2.2025	2025-02-14	
+6	26032281	C	T	HIST1H3B	NM_003537.3:c.8G>A	missense_variant	Relevanz unklar Varsome OncoKB	2026-11-26	
 6	26032305	A	C	HIST1H3B		upstream_gene_variant	Relevanz unklar rs766431422 / nicht codierend & likely benign (Varsome)	2023-04-28	
 6	26032313	T	A	HIST1H3B		upstream_gene_variant	Relevanz unklar, nicht codierend 23.1.2023	2023-04-28	
 6	26032315	C	T	HIST1H3B		upstream_gene_variant	likely benign (28 Basen im Intron)	2024-04-04	
@@ -1108,6 +1124,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 7	140482926	AG	A	BRAF	NM_001354609.2:c.1208del	frameshift_variant	wahrscheinlich pathogen (Varsome)	2024-07-25	
 7	140482926	AG	A	BRAF	NM_001354609.2:c.1208del	frameshift_variant	Relevanz unklar (Varsome,Franklin,OncoKB)	2025-12-11	
 7	140482926	A	AG	BRAF	NM_001354609.2:c.1208dup	frameshift_variant	wahrscheinlich pathogen (Franklin, Varsome)	2026-03-27	
+7	140494170	G	A	BRAF	NM_001354609.2:c.1078C>T	stop_gained	wahrscheinlich pathogen (Varsome)	2026-12-07	
 7	140494182	G	C	BRAF	NM_001354609.2:c.1066C>G	missense_variant	Relevanz unklar (varsome) 29.7.2024	2024-08-07	
 7	140494247	G	A	BRAF	NM_001354609.2:c.1001C>T	missense_variant	likely benign (varsome)	2026-07-20	
 8	38271150	C	T	FGFR1	NM_001174067.1:c.2558G>A	missense_variant	Relevanz unklar (Varsome, oncoKB) 12.8.2024	2024-08-15	
@@ -1137,6 +1154,7 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 8	38275767	C	A	FGFR1	NM_001174067.1:c.1502G>T	missense_variant	Relevanz unklar (Varsome)	2026-05-04	
 8	38275767	C	A	FGFR1	NM_001174067.1:c.1502G>T	missense_variant	21.4.2026	2026-05-04	
 8	38275780	G	T	FGFR1	NM_001174067.1:c.1489C>A	missense_variant	Relevanz unklar (Varsome) 14.8.2023	2023-08-14	
+8	38275780	G	A	FGFR1	NM_001174067.1:c.1489C>T	missense_variant	Relevanz unklar (oncoKB, Franklin, Varsome) 27.11.26	2026-12-07	
 8	38275788	T	C	FGFR1	NM_001174067.1:c.1481A>G	missense_variant	Relevanz unklar (Franklin, Varsome, oncoKB) 4.8.2026	2026-08-07	
 8	38275798	C	A	FGFR1	NM_001174067.1:c.1471G>T	missense_variant	Relevanz unklar (Varsome)	2025-06-12	
 8	38275808	C	A	FGFR1	NM_001174067.1:c.1461G>T	missense_variant	Relevanz unklar (Varsome, oncoKB) 18.12.2023	2023-12-19	
@@ -1167,6 +1185,8 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 9	21970966	C	G	CDKN2A	NM_001195132.1:c.392G>C	missense_variant	Relevanz unklar (Franklin, Varsome, oncoKB) 17.8.2026	2026-08-17	
 9	21970985	C	G	CDKN2A	NM_001195132.1:c.373G>C	missense_variant	likely benign (Varsome)	2025-11-13	
 9	21971017	G	A	CDKN2A	NM_001195132.1:c.341C>T	missense_variant	wahrscheinlich pathogen (Varsome)	2025-07-15	
+9	21971017	G	A	CDKN2A	NM_001195132.1:c.341C>T	missense_variant	wahrscheinlich pathogen (oncoKB)	2026-12-07	
+9	21971017	G	A	CDKN2A	NM_001195132.1:c.341C>T	missense_variant	pathogen (Franklin)	2026-12-07	
 9	21971025	GC	G	CDKN2A	NM_001195132.1:c.332del	frameshift_variant	wahrscheinlich pathogen (Franklin, Varsome)	2025-11-13	
 9	21971036	C	T	CDKN2A	NM_001195132.1:c.322G>A	missense_variant	pathogen (Varsome)	2026-01-28	
 9	21971056	C	A	CDKN2A	NM_001195132.1:c.302G>T	missense_variant	wahrscheinlich pathogen (Franklin Genoox)	2025-01-16	
@@ -1176,6 +1196,8 @@ Chromosome	Position	Ref_allele	Alt_allele	Symbol	HGVSC	Consequence	Comment	Date
 9	21971111	G	C	CDKN2A	NM_001195132.1:c.247C>G	missense_variant	wahrscheinlich pathogen (oncoKB, Franklin)	2026-11-16	
 9	21971116	G	C	CDKN2A	NM_001195132.1:c.242C>G	missense_variant	pathogen (Varsome]	2025-12-11	
 9	21971142	G	T	CDKN2A	NM_001195132.1:c.216C>A	stop_gained	wahrscheinlich pathogen (Varsome 1.06.25)	2025-06-05	
+9	21971151	CT	C	CDKN2A	NM_001195132.1:c.206del	frameshift_variant	zusammen mit c.205G>C ist diese Variante c.205_206delinsC, p. E69RfsTer77 > wahrscheinlich pathogen	2026-11-27	
+9	21971153	C	G	CDKN2A	NM_001195132.1:c.205G>C	missense_variant	zusammen mit c.206del ist diese Variante c.205_206delinsC, p. E69RfsTer77 > wahrscheinlich pathogen	2026-11-27	
 9	21971167	A	G	CDKN2A	NM_001195132.1:c.191T>C	missense_variant	Relevanz unklar (Franklin Genoox, oncoKB) 20.1.2025	2025-01-23	
 9	21971167	A	T	CDKN2A	NM_001195132.1:c.191T>A	missense_variant	Relevanz unklar (Varsome, Franklin, oncoKB) 16.3.2026	2026-03-20	
 9	21971177	CCG	C	CDKN2A	NM_001195132.1:c.179_180del	frameshift_variant	Franklin genoox: Computed classification, ACMG cl. -> likely pathogenic; 29.05.2026 (AA)	2026-05-29	
