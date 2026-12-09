@@ -158,9 +158,21 @@ update_check() {
     fi
 
     echo "🔍 Checking for updates from origin/main..."
+    
     git fetch --quiet 2>/dev/null || true
+    local GIT_COMMIT
+    local GIT_COMMIT_DATE
     local BEHIND
+    GIT_COMMIT="$(git rev-parse --short HEAD)"
+    GIT_COMMIT_DATE="$(git log -1 --format=%cs HEAD)"
     BEHIND=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
+
+
+    cat > "$SCRIPT_DIR/components/09_report/pipeline_version.txt" <<EOF
+GIT_COMMIT=$GIT_COMMIT
+GIT_COMMIT_DATE=$GIT_COMMIT_DATE
+BEHIND=$BEHIND
+EOF
 
     if [ "$BEHIND" -gt 0 ]; then
         if [ "$BEHIND" -eq 1 ]; then

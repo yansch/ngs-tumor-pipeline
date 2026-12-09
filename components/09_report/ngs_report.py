@@ -7,6 +7,7 @@ import pandas as pd
 import re
 import json
 from datetime import datetime
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.platypus import (Paragraph, Spacer, Image, Table,
@@ -33,6 +34,10 @@ TABLE_WIDTH_FACTOR = 0.96 # Factor to make tables slightly narrower than full wi
 
 CNV_REFERENCE_FILE = "panel_v4.1"
 CNV_REFERENCE_DATE = "08.08.2025"
+
+# include version of pipeline if available
+SCRIPT_DIR = Path(__file__).resolve().parent
+VERSION_FILE = SCRIPT_DIR / "pipeline_version.txt"
 
 # --- Page Setup ---
 def header_footer(canvas, doc):
@@ -96,7 +101,7 @@ def create_pdf_document(output_path):
 
 # --- Helper Functions ---
 def get_file_path(directory, pattern):
-    """Finds the first file matching a pattern in a directory."""
+    """Finds the first file matching a pattern in a directory - commonly used for the output dir."""
     if not os.path.isdir(directory):
         print(f"Warning: Directory not found: '{directory}'")
         return None
@@ -105,6 +110,32 @@ def get_file_path(directory, pattern):
         print(f"Warning: No file for pattern '{pattern}' in '{directory}'")
         return None
     return files[0]
+    
+def read_pipeline_version(path=VERSION_FILE):
+    """If available, include the pipeline version (commit, when the commit was published, how many commits the pipeline is behind)"""
+    version_info = {
+        "GIT_COMMIT": "unknown",
+        "GIT_COMMIT_DATE": "unknown",
+        "BEHIND": "unknown",
+    }
+
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+
+            if not line or "=" not in line:
+                continue
+
+            key, value = line.split("=", 1)
+
+            if key in version_info:
+                version_info[key] = value
+
+    except FileNotFoundError:
+        """when a version file hasnt been found, return the default values, dont stop the report generation"""
+        pass
+
+    return version_info
 
 def create_section_header(text, styles):
     """Creates a styled section header with a horizontal line."""
@@ -521,9 +552,9 @@ def create_variant_table(variants, styles, doc_width, is_qc=False):
         proportions = [0.15, 0.65, 0.1, 0.1]
         vaf_col_idx = 2
     else:
-        # Main variants: Keep Interpretation column
-        headers = ["Gene", "Mutation status", "Interpretation", "VAF", "Depth"]
-        proportions = [0.15, 0.45, 0.2, 0.1, 0.1]
+        # Main variants: Keep Interpretation column (interpretation = oncoKB, Clinvar is clinvar value)
+        headers = ["Gene", "Mutation status", "OncoKB", "Clinvar", "VAF", "Depth"]
+        proportions = [0.12, 0.42, 0.15, 0.15, 0.08, 0.08]
         vaf_col_idx = 3
 
     table_data = [[Paragraph(f"<b>{h}</b>", styles['TableCell']) for h in headers]]
@@ -558,6 +589,7 @@ def create_variant_table(variants, styles, doc_width, is_qc=False):
                 Paragraph(highlight_gene_text(v.get("gene", "")), styles['TableCell']),
                 Paragraph(v.get("hgvs", ""), styles['TableCell']),
                 Paragraph(f"<i>{v.get('classification', 'Relevanz unklar')}</i>", styles['TableCell']),
+                Paragraph(f"<i>{v.get('clinvarClassification', 'kein Eintrag')}</i>", styles['TableCell']),
                 Paragraph(f"{vaf*100:.1f}%" if vaf is not None else "N/A", styles['TableCell']),
                 Paragraph(str(v.get("depth", "N/A")), styles['TableCell'])
             ])
@@ -605,6 +637,9 @@ def generate_main_variants_section(doc_width, styles, variants_data):
         table = create_variant_table(main_vars, styles, doc_width, is_qc=False)
         if table:
             story.append(table)
+            story.append(Spacer(1, SUB_SECTION_SPACING))
+            story.append(Paragraph("Clinvar classification inclusion for this pipeline report should be considered experimental.", styles['Normal']))
+            story.append(Paragraph("In case of discrepancies refer to the usual report.", styles['Normal']))
 
     if story:
         story[-1].spaceAfter = SECTION_SPACING
@@ -637,12 +672,45 @@ def generate_qc_variants_section(doc_width, styles, variants_data):
                 if c.get("date"):
                     c_text += f" (<i>{c['date']}</i>)"
                 story.append(Paragraph(c_text, styles['TableCell']))
+        # Add Reasoning for excluded variants that are inside qc, but not inside main
+        # number comments, verweise auf nummer des kommentars
 
         if story:
             story[-1].spaceAfter = SECTION_SPACING
             
     return story
 
+
+def generate_version_info_section(styles):
+    
+    PIPELINE_VERSION = read_pipeline_version()
+
+    GIT_COMMIT = PIPELINE_VERSION["GIT_COMMIT"]
+    GIT_COMMIT_DATE = PIPELINE_VERSION["GIT_COMMIT_DATE"]
+    BEHIND = PIPELINE_VERSION["BEHIND"]
+    story = []
+
+    story.append(Paragraph("Version Info", styles['SubHeader']))
+
+    if BEHIND == "0":
+        update_text = "Up to date"
+    elif BEHIND == "unknown":
+        update_text = "Version not determinable"
+    
+    else:
+        update_text = f"{BEHIND} update(s) available"
+
+    version_text = (
+        f"Commit: {GIT_COMMIT} | "
+        f"Commit release date: {GIT_COMMIT_DATE} | "
+        f"{update_text}"
+    )
+    story.append(Paragraph(version_text, styles['Normal']))
+
+    if story:
+        story[-1].spaceAfter = SECTION_SPACING
+
+    return story
 
 # --- Main Execution ---
 def main():
@@ -739,7 +807,10 @@ def main():
     focal_story = generate_focal_cnv_section(base_dir, doc.width, styles)
     if focal_story:
         supplementary_story.extend(focal_story)
-
+    
+    # include pipeline version
+    supplementary_story.extend(generate_version_info_section(styles))
+    
     if supplementary_story:
         story.append(PageBreak())
         story.extend(create_section_header("Supplement", styles))

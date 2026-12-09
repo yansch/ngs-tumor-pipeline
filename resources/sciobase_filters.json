@@ -47,7 +47,13 @@
         "inframe_insertion",
         "inframe_deletion",
         "protein_altering_variant",
-        "incomplete_terminal_codon_variant"
+        "incomplete_terminal_codon_variant",
+        "transcript_ablation",
+        "start_retained_variant",
+        "transcript_amplification",
+        "stop_retained_variant",
+        "coding_sequence_variant",
+        "upstream_gene_variant"
       ],
       "splice_csq": [
         "splice_acceptor_variant",
@@ -57,7 +63,23 @@
       "always_excluded_csq": [
         "synonymous_variant",
         "mature_miRNA_variant",
-        "NMD_transcript_variant"
+        "NMD_transcript_variant",
+        "3_prime_UTR_variant",
+        "intron_variant",
+        "non_coding_transcript_variant",
+        "downstream_gene_variant",
+        "TFBS_amplification",
+        "regulatory_region_ablation",
+        "feature_elongation",
+        "feature_truncation",
+        "no entry",
+        "5_prime_UTR_variant",
+        "non_coding_transcript_exon_variant",
+        "TFBS_ablation",
+        "TF_binding_site_variant",
+        "regulatory_region_amplification",
+        "regulatory_region_variant",
+        "intergenic_variant"
       ],
       "min_depth": 10,
       "max_popmax": 0.01,
@@ -65,11 +87,11 @@
       "tert_hotspots": {
         "5-1295228-G-A": {
           "label": "C228T Promotor-Mutation",
-          "classification": "pathogen"
+          "classification": "Oncogenic"
         },
         "5-1295250-G-A": {
           "label": "C250T Promotor-Mutation",
-          "classification": "pathogen"
+          "classification": "Oncogenic"
         }
       }
     }

@@ -4,8 +4,10 @@ import gzip
 import os
 import re
 import sys
+import logging
 import argparse
 import requests
+from collections import Counter
 from datetime import datetime
 
 AA3TO1 = {
@@ -22,6 +24,14 @@ TERT_HOTSPOTS = {}
 
 ONCOKB_TOKEN = os.environ.get("ONCOKB_API_TOKEN", "")
 ONCOKB_BASE = "https://www.oncokb.org/api/v1"
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    stream=sys.stderr,
+)
+
+logger = logging.getLogger(__name__)
 
 # --- Helper Functions ---
 
@@ -100,25 +110,178 @@ def apply_filter_profile(profile):
     ALWAYS_EXCLUDED_CSQ = set(profile.get("always_excluded_csq", []))
     TERT_HOTSPOTS = dict(profile.get("tert_hotspots", {}))
 
+# --- ClinVar classification -------------------------------------------------
+
+BENIGN_TERMS = {"benign"}
+LIKELY_BENIGN_TERMS = {"likely benign"}
+
+PATHOGENIC_TERMS = {"pathogenic", "drug response"}
+LIKELY_PATHOGENIC_TERMS = {"likely pathogenic"}
+
+UNCERTAIN_TERMS = {"uncertain significance", "uncertain"}
+
+CONFLICTING_TERMS = {"Conflicting interpretations of pathogenicity"}
+
+
+def normalize_significances(clinvar_entries):
+    """Flatten ClinVar significance values into a lowercase set of single terms.
+
+    ClinVar sometimes reports combined strings such as "Benign/Likely benign" or
+    "Pathogenic, Likely pathogenic"; those are split so each term can be matched
+    exactly.
+    """
+    significances = set()
+    if not isinstance(clinvar_entries, list):
+        return significances
+
+    for entry in clinvar_entries:
+        if not isinstance(entry, dict):
+            continue
+        sigs = entry.get("significance", [])
+        if isinstance(sigs, str):
+            sigs = [sigs]
+        if not isinstance(sigs, list):
+            continue
+        for s in sigs:
+            if not isinstance(s, str):
+                continue
+            for part in re.split(r"[/,;]", s):
+                part = part.strip().lower()
+                if part:
+                    significances.add(part)
+
+    return significances
+
+
+def get_clinvar_classification(variant):
+    def collect_significance_occurrences(clinvar_entries):
+        """Return a list of normalized significance terms, preserving duplicates."""
+        occurrences = []
+
+        if not isinstance(clinvar_entries, list):
+            return occurrences
+
+        for entry in clinvar_entries:
+            if not isinstance(entry, dict):
+                continue
+
+            sigs = entry.get("significance", [])
+
+            if isinstance(sigs, str):
+                sigs = [sigs]
+
+            if not isinstance(sigs, list):
+                continue
+
+            for sig in sigs:
+                if not isinstance(sig, str):
+                    continue
+
+                for part in re.split(r"[/,;]", sig):
+                    part = part.strip().lower()
+
+                    if part:
+                        occurrences.append(part)
+
+        return occurrences
+
+    clinvar_entries = (variant or {}).get("clinvar")
+    significances = normalize_significances(clinvar_entries)
+
+    if not significances:
+        return "No Entries"
+
+    occurrences = collect_significance_occurrences(clinvar_entries)
+
+    counts = {
+        "P": 0,
+        "LP": 0,
+        "LB": 0,
+        "B": 0,
+        "VUS": 0,
+        "C": 0,
+    }
+
+    for s in occurrences:
+        if s in PATHOGENIC_TERMS:
+            counts["P"] += 1
+        elif s in LIKELY_PATHOGENIC_TERMS:
+            counts["LP"] += 1
+        elif s in LIKELY_BENIGN_TERMS:
+            counts["LB"] += 1
+        elif s in BENIGN_TERMS:
+            counts["B"] += 1
+        elif s in UNCERTAIN_TERMS:
+            counts["VUS"] += 1
+        elif s in CONFLICTING_TERMS:
+            counts["C"] += 1
+
+    has_benign = counts["B"] > 0
+    has_likely_benign = counts["LB"] > 0
+
+    has_pathogenic = counts["P"] > 0
+    has_likely_pathogenic = counts["LP"] > 0
+
+    has_uncertain = counts["VUS"] > 0
+    has_conflicting = counts["C"] > 0
+
+    has_any_benign = has_benign or has_likely_benign
+    has_any_pathogenic = has_pathogenic or has_likely_pathogenic
+    
+    parts = []
+
+    if has_pathogenic:
+        parts.append(f"P({counts['P']})")
+
+    if has_likely_pathogenic:
+        parts.append(f"LP({counts['LP']})")
+
+    if has_likely_benign:
+        parts.append(f"LB({counts['LB']})")
+
+    if has_benign:
+        parts.append(f"B({counts['B']})")
+
+    if has_uncertain:
+        parts.append(f"VUS({counts['VUS']})")
+
+    if has_conflicting:
+        parts.append(f"C({counts['C']})")
+
+    
+    if has_conflicting or (has_any_pathogenic and has_any_benign):
+        return f"Conflicting ({', '.join(parts)})"
+    
+    if has_pathogenic:
+        return "Oncogenic"
+
+    if has_likely_pathogenic:
+        return "Likely Oncogenic"
+
+    if has_benign:
+        return "Benign"
+
+    if has_likely_benign:
+        return "Likely Benign"
+
+    if has_uncertain:
+        return "Uncertain Significance"
+
+    return "Unknown"
+
+
 def is_clinvar_benign(variant):
-    clinvar_entries = variant.get("clinvar")
+    """Use to filter out truly benign variants (no pathogenic inside)."""
+    clinvar_entries = (variant or {}).get("clinvar")
     if not isinstance(clinvar_entries, list) or not clinvar_entries:
         return False
-    
-    significances = set()
-    for entry in clinvar_entries:
-        sigs = entry.get("significance", [])
-        if isinstance(sigs, list):
-            for s in sigs:
-                if isinstance(s, str):
-                    significances.add(s.strip().lower())
-        elif isinstance(sigs, str):
-            significances.add(sigs.strip().lower())
-            
-    has_benign = any(s in ("benign", "likely benign") or "benign" in s for s in significances if "pathogenic" not in s)
+
+    significances = normalize_significances(clinvar_entries)
+    has_benign = any(s in BENIGN_TERMS or s in LIKELY_BENIGN_TERMS or "benign" in s for s in significances if "pathogenic" not in s)
     has_pathogenic = any("pathogenic" in s for s in significances)
-    
+
     return has_benign and not has_pathogenic
+
 
 def get_popmax(v):
     af_values = []
@@ -224,12 +387,25 @@ def categorize_variant(gene, consequences):
     
     if any(c in CODING_CSQ for c in csq_set):
         return "coding"
+    """since TERT is now getting filtered inside coding consequence, tert_nc will never happen. kept for now"""
     if gene == "TERT":
         return "tert_nc"
     if any(c in SPLICE_CSQ for c in csq_set):
         return "splice"
     
     return "excluded"
+
+def check_for_crossmatch(gene, consequences):
+    """checks if a variant has matches in both coding and always excluded filter, reports true if crossmatch, else false"""
+    csq_set = set(consequences)
+
+    if csq_set:
+        if any(c in ALWAYS_EXCLUDED_CSQ for c in csq_set) and any(c in CODING_CSQ for c in csq_set):
+            """if entries in c are in excluded and there is a coding csq in the set, return true"""
+            return True
+   
+    return False
+    
 
 def map_classification(val):
     if not val:
@@ -256,7 +432,7 @@ def classify_variant(v):
         except Exception:
             pass
             
-    # 2. If no valid classification found, try fallback by protein change
+    # 2. If no valid classification found, try fallback by protein change (relies on correct transcript)
     if not classification and v.get("alteration") and v.get("gene"):
         try:
             r = requests.get(f"{ONCOKB_BASE}/annotate/mutations/byProteinChange?hugoSymbol={v['gene']}&alteration={v['alteration']}&referenceGenome=GRCh37",
@@ -269,6 +445,107 @@ def classify_variant(v):
             pass
             
     return classification
+    
+# --- Removal bookkeeping (includes why variants have been removed) ---
+
+REMOVAL_LABELS = {
+    "position_filter_failed": "Position did not pass the sequencing quality filter",
+    "low_depth": "Read depth below the configured minimum",
+    "clinvar_benign": "ClinVar classifies the variant as benign / likely benign",
+    "popmax": "Population allele frequency above the allowed maximum",
+    "not_coding": "Variant is not coding, splice-site or a TERT hotspot",
+    "low_vaf": "Variant allele frequency below the reporting threshold",
+    "splice_not_oncogenic": "Splice variant without an oncogenic classification",
+}
+
+def _log_main_filter_removal(variant, reason, removed_variants, seen_removed, qc_vids, detail=None):
+    """Record a main candidate that was demoted or dropped into qc variants only, but which survived initial filtering."""
+    key = (variant.get("vid"), reason)
+    if key in seen_removed:
+        return
+    seen_removed.add(key)
+
+    retained = variant.get("vid") in qc_vids
+    reason_text = REMOVAL_LABELS.get(reason, reason)
+    if retained:
+        reason_text += " (kept as a background/QC variant)"
+
+    removed_variants.append({
+        "gene": variant.get("gene", ""),
+        "hgvs": variant.get("hgvs", ""),
+        "hgvsg": variant.get("hgvsg", ""),
+        "vid": variant.get("vid", ""),
+        "depth": variant.get("depth"),
+        "vaf": variant.get("vaf"),
+        "popmax": None,
+        "category": variant.get("category"),
+        "clinvarClassification": variant.get("clinvarClassification"),
+        "reason": reason,
+        "reasonText": reason_text,
+        "detail": detail or "",
+        "retainedAsBackground": retained,
+        "removedByOldFilter": True,
+        "changedVsOldFilter": False,
+    })
+
+def get_best_transcript(variant):
+    """Pick a transcript to label a variant that never becomes a candidate."""
+    txs = variant.get("transcripts") or []
+    for tx in txs:
+        if tx.get("source") == "RefSeq" and tx.get("isCanonical"):
+            return tx
+    for tx in txs:
+        if tx.get("source") == "RefSeq":
+            return tx
+    return txs[0] if txs else None
+
+
+def build_removal_record(variant, tx, pos, depth, vaf, pm, category, reason,
+                         clinvar_class, detail=None, old_filter_removed=None):
+    """Create a report-ready record for a variant that did not survive filtering."""
+    tx = tx or {}
+    vid = variant.get("vid", "")
+    alt_alleles = pos.get("altAlleles", []) if pos else []
+    hgvs = build_hgvs(tx, variant.get("hgvsg")) if tx else format_hgvs_genomic(vid, variant.get("hgvsg"))
+    tert_key = None
+    if pos is not None:
+        # alt allele already resolved by caller into detail when needed
+        tert_key = None
+
+    old_removed = old_filter_removed
+    if old_removed is None:
+        old_removed = reason in {"clinvar_benign", "popmax", "position_filter_failed",
+                                 "low_depth", "not_coding"}
+
+    record = {
+        "gene": tx.get("hgnc", "") or "",
+        "hgvs": hgvs or "",
+        "hgvsg": format_hgvs_genomic(vid, variant.get("hgvsg")),
+        "vid": vid,
+        "depth": depth,
+        "vaf": vaf,
+        "popmax": pm,
+        "category": category,
+        "clinvarClassification": clinvar_class,
+        "reason": reason,
+        "reasonText": REMOVAL_LABELS.get(reason, detail or reason),
+        "detail": detail or "",
+        # True when the previous (legacy ClinVar) filter would have removed it too
+        "retainedAsBackground": False,
+        "removedByOldFilter": bool(old_removed),
+        "changedVsOldFilter": not bool(old_removed),
+    }
+    return record
+
+
+def _legacy_filter_removes(variant, pm, max_popmax):
+    """Would the pre-change filter have dropped this variant?"""
+    if is_clinvar_benign(variant):
+        return True
+    if pm is not None and pm > max_popmax:
+        return True
+    return False
+
 
 # --- Main Parsing Logic ---
 
@@ -351,118 +628,248 @@ def get_comments_for_variant(vid, comment_map):
         unique_entries.append(entry)
     return unique_entries
 
+
 def process_annotation_file(file_path, comment_map, filter_profile=None):
     if filter_profile is None:
         raise ValueError("filter_profile is required")
     data = load_json_file(file_path)
+    
+    min_depth = filter_profile.get("min_depth", 10)
+    max_pm = filter_profile.get("max_popmax", 0.01)
+    min_vaf = filter_profile.get("main_min_vaf", 0.05)
 
     main_candidates = []
     qc_variants = []
+    removed_variants = []
+    seen_removed = set()
+    
+    def log_removal(variant, tx, pos, depth, vaf, pm, category, reason,
+                    clinvar_class, detail=None, old_filter_removed=None):
+        record = build_removal_record(
+            variant, tx, pos, depth, vaf, pm, category, reason,
+            clinvar_class, detail=detail, old_filter_removed=old_filter_removed
+        )
+        key = (record["vid"], reason)
+        if key in seen_removed:
+            return
+        seen_removed.add(key)
+        removed_variants.append(record)
 
     for pos in data.get("positions", []):
-        if not pos.get("filters") or "PASS" not in pos["filters"] or len(pos["filters"]) != 1:
-            continue
-        
         samples = pos.get("samples", [])
-        if not samples: continue
-        sample = samples[0]
-        depth = sample.get("totalDepth", 0)
-        if depth < filter_profile.get("min_depth", 10): continue
-        v_freqs = sample.get("variantFrequencies", [])
+        sample = samples[0] if samples else None
+        depth = sample.get("totalDepth", 0) if sample else 0
+        v_freqs = sample.get("variantFrequencies", []) if sample else []
+        alt_alleles = pos.get("altAlleles", [])
+
+        position_passed = bool(pos.get("filters")) and "PASS" in pos["filters"] and len(pos["filters"]) == 1
+        depth_ok = depth >= min_depth
 
         for vi, variant in enumerate(pos.get("variants", [])):
             vaf = v_freqs[vi] if vi < len(v_freqs) else None
-            pm = get_popmax(variant)
-            max_pm = filter_profile.get("max_popmax", 0.01)
-
-            # Filter out ClinVar benign / likely benign and variants with AF Popmax > 1%
-            if is_clinvar_benign(variant):
-                continue
-            if pm is not None and pm > max_pm:
-                continue
-
-            vid = variant.get("vid", "")
-            
-            # Filter out non-coding variants, keeping only coding, splice, or TERT hotspot variants
-            alt_allele = pos.get("altAlleles", [])[vi] if vi < len(pos.get("altAlleles", [])) else ""
+            alt_allele = alt_alleles[vi] if vi < len(alt_alleles) else ""
             tert_key = f"{pos.get('chromosome')}-{pos.get('position')}-{pos.get('refAllele')}-{alt_allele}"
-            is_tert_hs = tert_key in TERT_HOTSPOTS
-            
+            tert_hs = TERT_HOTSPOTS.get(tert_key)
+            pm = get_popmax(variant)
+            vid = variant.get("vid", "")
+            clinvar_class = get_clinvar_classification(variant)
+
+            transcripts = variant.get("transcripts", [])
+            label_tx = get_best_transcript(variant) #used for reporting function - will produce more transcrips for following logic
+            label_category = (
+                categorize_variant(label_tx.get("hgnc"), label_tx.get("consequence", []))
+                if label_tx else "excluded"
+            )
+
+            # Transcripts that could produce a clinical candidate row if no filter downstream yeets them
+            candidate_txs = [
+                tx for tx in transcripts
+                if tx.get("source") == "RefSeq"
+                and tx.get("isCanonical")
+                and tx.get("hgnc") in GENE_LIST
+                and categorize_variant(tx.get("hgnc"), tx.get("consequence", [])) != "excluded"
+            ]
+            reportable = bool(candidate_txs) or bool(tert_hs)
+            report_tx = candidate_txs[0] if candidate_txs else label_tx
+
+            # --- Position-level gates -------------------------------------
+            if not position_passed:
+                if reportable:
+                    log_removal(variant, report_tx, pos, depth, vaf, pm, label_category,
+                                "position_filter_failed", clinvar_class,
+                                detail=f"Position filters: {', '.join(pos.get('filters') or [])}",
+                                old_filter_removed=True)
+                continue
+
+            if not depth_ok:
+                if reportable:
+                    log_removal(variant, report_tx, pos, depth, vaf, pm, label_category,
+                                "low_depth", clinvar_class,
+                                detail=f"Depth {depth} < {min_depth}",
+                                old_filter_removed=True)
+                continue
+
+            # --- ClinVar benign gate ---
+            if clinvar_class == "benign" or is_clinvar_benign(variant):
+                if reportable:
+                    log_removal(variant, report_tx, pos, depth, vaf, pm, label_category,
+                                "clinvar_benign", clinvar_class,
+                                detail="ClinVar: benign / likely benign",
+                                old_filter_removed=_legacy_filter_removes(variant, None, max_pm))
+                continue
+
+            # --- Population frequency gate --------------------------------
+            if pm is not None and pm > max_pm:
+                if reportable:
+                    log_removal(variant, report_tx, pos, depth, vaf, pm, label_category,
+                                "popmax", clinvar_class,
+                                detail=f"Popmax AF {pm:.4g} > {max_pm}",
+                                old_filter_removed=True)
+                continue
+
+            # Filter out non-coding variants, keeping only coding, splice, or TERT hotspot variants
             is_coding = False
-            for tx in variant.get("transcripts", []):
+            for tx in transcripts:
                 category = categorize_variant(tx.get("hgnc"), tx.get("consequence", []))
+                
                 if category != "excluded":
                     is_coding = True
                     break
-            
-            if not is_coding and not is_tert_hs:
+
+
+            if not is_coding and not tert_hs:
+                if reportable:
+                    log_removal(variant, report_tx, pos, depth, vaf, pm, label_category,
+                                "not_coding", clinvar_class,
+                                detail="No coding or splice consequence")
                 continue
-            
+
+          
+           
             # QC Variant logic (PASS + depth >= 10 + popmax <= 1%)
             # Only keep TERT mutations, or coding variants with a 'p.' annotation
             selected_tx = None
-            for tx in variant.get("transcripts", []):
+            for tx in transcripts:
                 if tx.get("source") == "RefSeq" and tx.get("isCanonical"):
                     gene_name = tx.get("hgnc", "")
                     hgvsp_val = tx.get("hgvsp", "")
                     category = categorize_variant(gene_name, tx.get("consequence", []))
                     has_p_annotation = "p." in hgvsp_val
-                    
+
                     if gene_name == "TERT" or (category == "coding" and has_p_annotation):
                         selected_tx = tx
                         break
-            
+
             # Fallback to any transcript matching the rule if no canonical RefSeq transcript matches
             if not selected_tx:
-                for tx in variant.get("transcripts", []):
+                for tx in transcripts:
                     gene_name = tx.get("hgnc", "")
                     hgvsp_val = tx.get("hgvsp", "")
                     category = categorize_variant(gene_name, tx.get("consequence", []))
                     has_p_annotation = "p." in hgvsp_val
-                    
+
                     if gene_name == "TERT" or (category == "coding" and has_p_annotation):
                         selected_tx = tx
                         break
                         
+
             if selected_tx:
-                qc_variants.append({
+                if check_for_crossmatch(tx.get("hgnc"), tx.get("consequence", [])):
+                    """log when we have valid tx but also crossmatch"""
+                    """log only transcript that would survive main candidate filter logic"""
+                    for tx in transcripts:
+                        gene_name = tx.get("hgnc", "")
+                        source_temp = tx.get("source","unknown")
+                        transcript_id = tx.get("transcript", "unknown")
+                        consequence = tx.get("consequence", [])
+                        
+                        if tx.get("source") != "RefSeq":                        
+                            continue
+                        
+                        if not tx.get("isCanonical"):                        
+                            continue
+                            
+                        if gene_name not in GENE_LIST:
+                            continue
+                            
+                        category = categorize_variant(gene_name, tx.get("consequence", []))
+                        if category == "excluded":                         
+                            continue
+
+                        if pm is not None and pm > max_pm:
+                            continue
+
+
+                        log_removal(variant, tx, pos, depth, vaf, pm, label_category,
+                            "crossmatch", clinvar_class,
+                            detail="Entries for Always_Excluded AND Coding, excluded")
+                        continue
+                    log_removal(variant, label_tx, pos, depth, vaf, pm, label_category,
+                        "crossmatch", clinvar_class,
+                        detail="Entries for Always_Excluded AND Coding, excluded")
+                    continue
+                    
+                qc_entry = {
                     "gene": selected_tx.get("hgnc", ""),
                     "hgvs": build_hgvs(selected_tx, variant.get("hgvsg")),
                     "hgvsg": format_hgvs_genomic(vid, variant.get("hgvsg")),
                     "vid": vid,
                     "depth": depth,
-                    "vaf": vaf
-                })
-
-            # Main Candidate logic (Gene list + consequences)
-            for tx in variant.get("transcripts", []):
-                gene_name = tx.get("hgnc", "")
-                if tx.get("source") != "RefSeq" or not tx.get("isCanonical") or gene_name not in GENE_LIST:
-                    continue
-                
-                category = categorize_variant(gene_name, tx.get("consequence", []))
-                if category == "excluded": continue
-
-                if pm is not None and pm > filter_profile.get("max_popmax", 0.01):
-                    continue
-
-                alt_allele = pos.get("altAlleles", [])[vi] if vi < len(pos.get("altAlleles", [])) else ""
-                tert_key = f"{pos.get('chromosome')}-{pos.get('position')}-{pos.get('refAllele')}-{alt_allele}"
-                tert_hs = TERT_HOTSPOTS.get(tert_key)
-
-                candidate = {
-                    "gene": tx.get("hgnc"),
-                    "hgvs": tert_hs["label"] if tert_hs else build_hgvs(tx, variant.get("hgvsg")),
-                    "hgvsg": format_hgvs_genomic(vid, variant.get("hgvsg")),
-                    "alteration": extract_alteration(tx.get("hgvsp")),
-                    "vid": vid,
-                    "depth": depth,
                     "vaf": vaf,
-                    "category": category,
-                    "classification": tert_hs["classification"] if tert_hs else None,
-                    "isTertHotspot": bool(tert_hs)
+                    "exclusion_reasons": set(),
                 }
-                main_candidates.append(candidate)
+                qc_variants.append(qc_entry)
+
+                # Main Candidate logic (Gene list + consequences)
+                for tx in transcripts:
+                    gene_name = tx.get("hgnc", "")
+                    source_temp = tx.get("source","unknown")
+                    transcript_id = tx.get("transcript", "unknown")
+                    consequence = tx.get("consequence", [])
+                    
+                    if tx.get("source") != "RefSeq":                        
+                        qc_entry["exclusion_reasons"].add(f"{transcript_id} ({source_temp}) is not a RefSeq Transcript")               
+                        continue
+                    
+                    if not tx.get("isCanonical"):                        
+                        qc_entry["exclusion_reasons"].add(f"{transcript_id} is not canonical")               
+                        continue
+                        
+                    if gene_name not in GENE_LIST:
+                        qc_entry["exclusion_reasons"].add(f"{gene_name} is not part of the Panel for Mutation Analysis")               
+                        continue
+                        
+                    category = categorize_variant(gene_name, tx.get("consequence", []))
+                    if category == "excluded":                         
+                        qc_entry["exclusion_reasons"].add(f"Filtered out Consequence: {consequence}")               
+                        continue
+
+                    if pm is not None and pm > max_pm:
+                        qc_entry["exclusion_reasons"].add("Popmax none or above threshold")               
+                        continue
+
+
+                    tert_hs_candidate = TERT_HOTSPOTS.get(tert_key)
+
+                    candidate = {
+                        "gene": tx.get("hgnc"),
+                        "hgvs": tert_hs_candidate["label"] if tert_hs_candidate else build_hgvs(tx, variant.get("hgvsg")),
+                        "hgvsg": format_hgvs_genomic(vid, variant.get("hgvsg")),
+                        "alteration": extract_alteration(tx.get("hgvsp")),
+                        "vid": vid,
+                        "depth": depth,
+                        "vaf": vaf,
+                        "exclusion_reasons": "None",
+                        "category": category,
+                        "classification": tert_hs_candidate["classification"] if tert_hs_candidate else None,
+                        "clinvarClassification": clinvar_class,
+                        "isTertHotspot": bool(tert_hs_candidate)
+                    }
+                    
+                    main_candidates.append(candidate)
+                qc_entry["exclusion_reasons"] = sorted(qc_entry["exclusion_reasons"])
+            else:
+                continue
 
     # Sort main candidates
     main_candidates.sort(key=lambda x: (x["gene"], -(x["vaf"] or 0)))
@@ -477,12 +884,23 @@ def process_annotation_file(file_path, comment_map, filter_profile=None):
         print("Warning: ONCOKB_API_TOKEN not set. Skipping OncoKB classification.")
 
     # Filter Main Variants (Splice must be pathogenic, VAF > 5%)
+    qc_vids = {q["vid"] for q in qc_variants}
     main_variants = []
     for v in main_candidates:
         if v["category"] == "splice":
             if (v["classification"] or "").strip().lower() not in ["oncogenic", "likely oncogenic", "predicted oncogenic"]:
+                _log_main_filter_removal(
+                    v, "splice_not_oncogenic", removed_variants, seen_removed, qc_vids,
+                    detail=f"Classification: {v['classification'] or 'none'}",
+                )
+                v["exclusion_reasons"] = [f"Classification: {v['classification'] or 'none'}"]
                 continue
-        if v["vaf"] is None or v["vaf"] <= filter_profile.get("main_min_vaf", 0.05):
+        if v["vaf"] is None or v["vaf"] <= min_vaf:
+            _log_main_filter_removal(
+                v, "low_vaf", removed_variants, seen_removed, qc_vids,
+                detail=f"VAF {v['vaf'] if v['vaf'] is not None else 'n/a'} <= {min_vaf}",
+            )
+            v["exclusion_reasons"] = [f"VAF {v['vaf'] if v['vaf'] is not None else 'n/a'} <= {min_vaf}"]
             continue
         main_variants.append(v)
 
@@ -493,6 +911,7 @@ def process_annotation_file(file_path, comment_map, filter_profile=None):
     # Process Main Variants first
     for v in main_variants:
         v["is_main_candidate"] = True
+        
         all_variants.append(v)
         seen_vids.add(v["vid"])
     
@@ -500,8 +919,26 @@ def process_annotation_file(file_path, comment_map, filter_profile=None):
     for v in qc_variants:
         if v["vid"] not in seen_vids:
             v["is_main_candidate"] = False
+            if v["vaf"] is None or v["vaf"] <= min_vaf:
+                _log_main_filter_removal(
+                    v, "low_vaf", removed_variants, seen_removed, qc_vids,
+                    detail=f"VAF {v['vaf'] if v['vaf'] is not None else 'n/a'} <= {min_vaf}",
+                )
+                v["exclusion_reasons"] = ["VAF below threshold"]
             all_variants.append(v)
             seen_vids.add(v["vid"])
+
+    # Removed variants: sort by gene then reason so the report reads consistently
+    removed_variants.sort(key=lambda r: (r["gene"] or "zzz", r["reason"], r["vid"]))
+    reason_counts = Counter(r["reason"] for r in removed_variants)
+    removed_summary = [
+        {
+            "reason": reason,
+            "reasonText": REMOVAL_LABELS.get(reason, reason),
+            "count": count,
+        }
+        for reason, count in sorted(reason_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
 
     # Collect Comments
     def collect_comments(variants):
@@ -527,7 +964,9 @@ def process_annotation_file(file_path, comment_map, filter_profile=None):
 
     return {
         "variants": all_variants,
-        "comments": all_comments
+        "comments": all_comments,
+        "removed_variants": removed_variants,
+        "removed_summary": removed_summary
     }
 
 def write_variants_to_xlsx(results, xlsx_path):
@@ -554,9 +993,22 @@ def write_variants_to_xlsx(results, xlsx_path):
 
         df_comments = pd.DataFrame(results.get("comments", []))
 
+        removed = results.get("removed_variants", []) or []
+        removed_order = ["gene", "hgvs", "hgvsg", "vid", "reasonText", "detail",
+                         "clinvarClassification", "depth", "vaf", "popmax",
+                         "removedByOldFilter"]
+        df_removed = pd.DataFrame(removed)
+        if not df_removed.empty:
+            for col in removed_order:
+                if col not in df_removed.columns:
+                    df_removed[col] = None
+            df_removed = df_removed[removed_order]
+            
         with pd.ExcelWriter(xlsx_path, engine='openpyxl') as writer:
             df_variants.to_excel(writer, sheet_name="Variants", index=False)
             df_comments.to_excel(writer, sheet_name="Comments", index=False)
+            if not df_removed.empty:
+                df_removed.to_excel(writer, sheet_name="RemovedVariants", index=False)
 
             # Apply row highlighting: main candidates yellow, high VAF background variants red/pink
             worksheet_var = writer.sheets["Variants"]
@@ -616,7 +1068,17 @@ def main():
     print(f"Using filter profile: {selected_vcs}")
 
     comment_map = load_variant_comments(args.ref_dir)
-    results = process_annotation_file(args.input_json, comment_map, filter_profile)
+    
+    
+    failures = []
+
+    try:
+        results = process_annotation_file(args.input_json, comment_map, filter_profile)
+    except Exception:
+        logger.exception("Failed processing annotation file")
+        sys.exit(1)
+
+       
 
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
@@ -635,5 +1097,10 @@ def main():
     else:
         print(json.dumps(results, indent=2))
 
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        logger.exception("Variant processing failed")
+        sys.exit(1)
