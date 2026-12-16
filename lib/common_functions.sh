@@ -98,6 +98,8 @@ purge_modules() {
 # test_python_env_path [setup]
 #   Validates and normalises $VENV_PATH against the actual project location.
 #   Pass "true" as first arg when called from setup.sh (skips the missing-env check).
+#   If the project path differs from the expected path, also create input and output dir in the project dir
+
 test_python_env_path() {
     local setup="${1:-false}"
 
@@ -112,6 +114,12 @@ test_python_env_path() {
         # Use the path based on the actual project location.
         VENV_PATH="$ACTUAL_VENV_PATH"
         printf 'Using environment path at %s\n' "$VENV_PATH"
+        
+        # since the venv path already differs from our config, input and output need to be created with the new path in mind
+        if [[ ! -d "$PROJECT_DIR/input" || ! -d "$PROJECT_DIR/output" ]]; then
+            echo "📂 Initializing project directories..."
+            mkdir -p "$PROJECT_DIR/input" "$PROJECT_DIR/output"
+        fi
     else
         # Normalised path matches — use it silently.
         VENV_PATH="$CONFIG_VENV_PATH"
