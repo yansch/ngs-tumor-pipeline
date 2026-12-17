@@ -117,8 +117,11 @@ test_python_env_path() {
         
         # since the venv path already differs from our config, input and output need to be created with the new path in mind
         if [[ ! -d "$PROJECT_DIR/input" || ! -d "$PROJECT_DIR/output" ]]; then
+            if [[ "$PIPELINE_HOST" = "palma" ]]; then
+            # only really relevant for palma
             echo "📂 Initializing project directories..."
             mkdir -p "$PROJECT_DIR/input" "$PROJECT_DIR/output"
+            fi
         fi
     else
         # Normalised path matches — use it silently.
@@ -159,6 +162,7 @@ layout() {
 # update_check
 #   Fetches origin/main and, when behind, offers an interactive update prompt.
 #   Skips automatically in non-interactive (non-tty) environments.
+#   Generates a version file to be used inside the final report.
 update_check() {
     # Only run in interactive terminal
     if [ ! -t 0 ]; then
@@ -167,61 +171,156 @@ update_check() {
 
     echo "🔍 Checking for updates from origin/main..."
     
-    git fetch --quiet 2>/dev/null || true
-    local GIT_COMMIT
-    local GIT_COMMIT_DATE
-    local BEHIND
-    GIT_COMMIT="$(git rev-parse --short HEAD)"
-    GIT_COMMIT_DATE="$(git log -1 --format=%cs HEAD)"
-    BEHIND=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
+    # if fetch succeeds, do the rest, otherwise tell user that it failed for unknown reasons. gives time to read that message
+    if git fetch --quiet 2>/dev/null; then
+
+        local GIT_COMMIT
+        local GIT_COMMIT_DATE
+        local BEHIND
+        GIT_COMMIT="$(git rev-parse --short HEAD)"
+        GIT_COMMIT_DATE="$(git log -1 --format=%cs HEAD)"
+        BEHIND=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
 
 
-    cat > "$SCRIPT_DIR/components/09_report/pipeline_version.txt" <<EOF
+        cat > "$SCRIPT_DIR/components/09_report/pipeline_version.txt" <<EOF
 GIT_COMMIT=$GIT_COMMIT
 GIT_COMMIT_DATE=$GIT_COMMIT_DATE
 BEHIND=$BEHIND
 EOF
 
-    if [ "$BEHIND" -gt 0 ]; then
-        if [ "$BEHIND" -eq 1 ]; then
-            echo -e "\n📦 There is $BEHIND new update available."
-        else
-            echo -e "\n📦 There are $BEHIND new updates available."
-        fi
-        if [ "$BEHIND" -lt 5 ]; then
-            echo "   Consider updating."
-        else
-            echo "   Your pipeline version is outdated. Please update!"
-        fi
+        if [ "$BEHIND" -gt 0 ]; then
+            if [ "$BEHIND" -eq 1 ]; then
+                echo -e "\n📦 There is $BEHIND new update available."
+            else
+                echo -e "\n📦 There are $BEHIND new updates available."
+            fi
+            if [ "$BEHIND" -lt 5 ]; then
+                echo "   Consider updating."
+            else
+                echo "   Your pipeline version is outdated. Please update!"
+            fi
 
-        layout '='
-        if [ "$BEHIND" -gt 10 ]; then
-            echo "Update Messages (showing 10 of $BEHIND)"
-            git log -10 --format="%h %s" origin/main
-        else
-            echo "Update Messages"
-            git log -"$BEHIND" --format="%h %s" origin/main
-        fi
-        layout '='
+            layout '='
+            if [ "$BEHIND" -gt 10 ]; then
+                echo "Update Messages (showing 10 of $BEHIND)"
+                git log -10 --format="%h %s" origin/main
+            else
+                echo "Update Messages"
+                git log -"$BEHIND" --format="%h %s" origin/main
+            fi
+            layout '='
 
-        read -rp "Do you want to update now? [y/n] " answer
-        case "${answer,,}" in
-            y|yes)
-                echo "Updating repository to origin/main..."
-                if git pull --ff-only; then
-                    echo "✅ Pipeline updated successfully. Please re-run your command."
-                    exit 0
-                else
-                    echo "❌ Update failed: local branch has diverged from origin/main."
-                    echo "   Please resolve manually with 'git pull' or 'git rebase origin/main'."
-                    exit 1
-                fi
-                ;;
-            *)
-                echo "Skipping update."
-                ;;
-        esac
+            read -rp "Do you want to update now? [y/n] " answer
+            case "${answer,,}" in
+                y|yes)
+                    echo "Updating repository to origin/main..."
+                    if git pull --ff-only; then
+                        echo "✅ Pipeline updated successfully. Please re-run your command."
+                        exit 0
+                    else
+                        echo "❌ Update failed: local branch has diverged from origin/main."
+                        echo "   Please resolve manually with 'git pull' or 'git rebase origin/main'."
+                        echo "   If you want to discard your own changes, execute 'git reset --hard' and 'git pull' in sequence."
+                        exit 1
+                    fi
+                    ;;
+                *)
+                    echo "Skipping update."
+                    ;;
+            esac
+        else
+            echo -e "✅ Pipeline is up to date!\n"
+        fi
+    
     else
-        echo -e "✅ Pipeline is up to date!\n"
+        echo -e "\n❌ Fetching pipeline version failed for unknown reasons.\nYour local install is unaffected by this.\nContinuing in 5 seconds..."
+        sleep 5
     fi
+}
+
+
+# get size of input dir
+GET_SIZE() {
+    du -sb "$INPUT_DIR" 2>/dev/null | awk '{print $1}'
+}
+
+
+# check for active transfer into input dir, hold until transfer finishes
+
+transfer_check() {
+    
+    wait_minutes="${FILE_TRANSFER_WAIT_TIME:-2}"
+    if [ -z "$wait_minutes" ] || [ "$wait_minutes" -eq 0 ]; then
+        wait_minutes=2
+    fi
+    SLEEPTIMER=$(echo "scale=0; $wait_minutes * 60" | bc)
+    PREV_SIZE=$(GET_SIZE)
+
+    for ((i=0; i<=wait_minutes; i++)); do
+        filled=$i
+        empty=$((wait_minutes - i))
+        bar_filled=$(printf '%*s' "$filled" '' | tr ' ' '#')
+        bar_empty=$(printf '%*s' "$empty" '' | tr ' ' '-')
+        printf '\r⚙ [SAFETY][%s%s]\tChecking for active file transfer. Skip by passing --now.' "$bar_filled" "$bar_empty" #"$INPUT_DIR"
+        sleep 1
+    done
+    echo ""
+
+    CUR_SIZE=$(GET_SIZE)
+
+    while true; do
+        TIMECHECK=$(date +"%H:%M:%S")
+        if [ "$PREV_SIZE" -lt "$CUR_SIZE" ]; then
+            printf '\r⚙\t\t\tFile transfer still active. Last checked at [ %s ]. Checking again in %s minutes.' "$TIMECHECK" "$wait_minutes"
+            sleep "$SLEEPTIMER"
+            PREV_SIZE=$(GET_SIZE)
+            sleep 5
+            CUR_SIZE=$(GET_SIZE)
+        elif [ "$PREV_SIZE" -eq "$CUR_SIZE" ]; then
+            TIMECHECK=$(date +"%H:%M:%S - %d.%m.%Y")
+            layout '='
+            printf '⚙\t\t\tFile transfer finished at [ %s ]\n' "$TIMECHECK"
+            layout '='
+            break
+        else
+            break
+        fi
+    done
+
+
+}
+
+
+# calculate the most likely runtime for this job for palma
+calculate_duration() {
+    local R1 R2
+    R1="$1"
+    R2="$2"
+    
+    R1_size=$(wc -c < "$R1")
+    R2_size=$(wc -c < "$R2")
+
+    combined_bytes=$(( R1_size + R2_size ))
+    combined_size_gb=$(printf "%.2f" "$(echo "scale=2; $combined_bytes / 1073741824" | bc)")
+
+    # Hybrid runtime calculation: empirical factor (s/GB) * safety multiplier, rounded up to 30m (1800s), bounded between MIN (30m) and MAX (48h)
+    raw_seconds=$(echo "scale=0; ($combined_bytes * ${PIPELINE_TIME_FACTOR:-1896} * ${PIPELINE_TIME_SAFETY:-1.3}) / 1073741824" | bc)
+    raw_seconds=$(printf "%.0f" "$raw_seconds")
+    calculated_time_needed=$(( ((raw_seconds + 1799) / 1800) * 1800 ))
+
+    min_time="${PIPELINE_TIME_MIN:-1800}"
+    max_time="${PIPELINE_TIME_MAX:-172800}"
+
+    if (( calculated_time_needed < min_time )); then
+        calculated_time_needed=$min_time
+    elif (( calculated_time_needed > max_time )); then
+        calculated_time_needed=$max_time
+    fi
+
+    hours=$(( calculated_time_needed / 3600 ))
+    mins=$(( (calculated_time_needed % 3600) / 60 ))
+    secs=$(( calculated_time_needed % 60 ))
+
+    duration=$(printf "%02d:%02d:%02d" $hours $mins $secs)
+    echo $duration
 }

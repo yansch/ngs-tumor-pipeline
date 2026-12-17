@@ -209,47 +209,7 @@ if [ "$DRY_RUN" = false ] && [ "$KEEP_EXISTING" = false ]; then
 fi
 
 if [ "$NOW" = false ] && [ "$DRY_RUN" = false ]; then
-    GET_SIZE() {
-        du -sb "$INPUT_DIR" 2>/dev/null | awk '{print $1}'
-    }
-
-    wait_minutes="${FILE_TRANSFER_WAIT_TIME:-2}"
-    if [ -z "$wait_minutes" ] || [ "$wait_minutes" -eq 0 ]; then
-        wait_minutes=2
-    fi
-    SLEEPTIMER=$(echo "scale=0; $wait_minutes * 60" | bc)
-    PREV_SIZE=$(GET_SIZE)
-
-    for ((i=0; i<=wait_minutes; i++)); do
-        filled=$i
-        empty=$((wait_minutes - i))
-        bar_filled=$(printf '%*s' "$filled" '' | tr ' ' '#')
-        bar_empty=$(printf '%*s' "$empty" '' | tr ' ' '-')
-        printf '\r⚙ [SAFETY][%s%s]\tChecking for active file transfer in %s. Skip by passing --now.' "$bar_filled" "$bar_empty" "$INPUT_DIR"
-        sleep 1
-    done
-    echo ""
-
-    CUR_SIZE=$(GET_SIZE)
-
-    while true; do
-        TIMECHECK=$(date +"%H:%M:%S")
-        if [ "$PREV_SIZE" -lt "$CUR_SIZE" ]; then
-            printf '\r⚙\t\t\tFile transfer still active. Last checked at [ %s ]. Checking again in %s minutes.' "$TIMECHECK" "$wait_minutes"
-            sleep "$SLEEPTIMER"
-            PREV_SIZE=$(GET_SIZE)
-            sleep 5
-            CUR_SIZE=$(GET_SIZE)
-        elif [ "$PREV_SIZE" -eq "$CUR_SIZE" ]; then
-            TIMECHECK=$(date +"%H:%M:%S - %d.%m.%Y")
-            layout '='
-            printf '⚙\t\t\tFile transfer finished at [ %s ]\n' "$TIMECHECK"
-            layout '='
-            break
-        else
-            break
-        fi
-    done
+    transfer_check
 fi
 
 submitted=0
@@ -268,6 +228,10 @@ while IFS= read -r R1; do
 
     if [ "$DRY_RUN" = true ]; then
         echo -e " 🔍 [DRY-RUN]\tFound: $CASE_LABEL"
+        if [[ "$PIPELINE_HOST" = "palma" ]]; then
+            duration=$(calculate_duration "$R1" "$R2")
+            echo -e "\t\tEstimated Max Runtime: $duration"
+        fi
         (( submitted++ )) || true
         continue
     fi
@@ -276,32 +240,8 @@ while IFS= read -r R1; do
     case "$PIPELINE_HOST" in
         palma)
             echo -e " 📤 [PALMA]\t\tCalculating dynamic runtime limit for: $CASE_LABEL"
-            R1_size=$(wc -c < "$R1")
-            R2_size=$(wc -c < "$R2")
-
-            combined_bytes=$(( R1_size + R2_size ))
-            combined_size_gb=$(printf "%.2f" "$(echo "scale=2; $combined_bytes / 1073741824" | bc)")
-
-            # Hybrid runtime calculation: empirical factor (s/GB) * safety multiplier, rounded up to 30m (1800s), bounded between MIN (30m) and MAX (48h)
-            raw_seconds=$(echo "scale=0; ($combined_bytes * ${PIPELINE_TIME_FACTOR:-1896} * ${PIPELINE_TIME_SAFETY:-1.3}) / 1073741824" | bc)
-            raw_seconds=$(printf "%.0f" "$raw_seconds")
-            calculated_time_needed=$(( ((raw_seconds + 1799) / 1800) * 1800 ))
-
-            min_time="${PIPELINE_TIME_MIN:-1800}"
-            max_time="${PIPELINE_TIME_MAX:-172800}"
-
-            if (( calculated_time_needed < min_time )); then
-                calculated_time_needed=$min_time
-            elif (( calculated_time_needed > max_time )); then
-                calculated_time_needed=$max_time
-            fi
-
-            hours=$(( calculated_time_needed / 3600 ))
-            mins=$(( (calculated_time_needed % 3600) / 60 ))
-            secs=$(( calculated_time_needed % 60 ))
-
-            duration=$(printf "%02d:%02d:%02d" $hours $mins $secs)
-            echo -e " 📤 [PALMA]\t\tSubmitting Slurm job: $CASE_LABEL | size: ${combined_size_gb} GB | estimated limit: $duration"
+            duration=$(calculate_duration "$R1" "$R2")
+            echo -e " 📤 [PALMA]\t\tSubmitting Slurm job: $CASE_LABEL\n\t\t\tEstimated Max Runtime: $duration"
 
             LOG_DIR="$RESULTS_BASE/${CASE_LABEL}/log"
             mkdir -p "$LOG_DIR"
